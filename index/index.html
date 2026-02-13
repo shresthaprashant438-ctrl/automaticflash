@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Real-Time Light Control</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 80px;
+        }
+
+        button {
+            padding: 20px 50px;
+            font-size: 24px;
+            margin: 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+        }
+
+        #onBtn { background-color: green; color: white; }
+        #offBtn { background-color: red; color: white; }
+        #modeSelection button { background-color: #555; color: white; }
+
+        #status {
+            font-size: 28px;
+            margin-top: 40px;
+        }
+
+        #bulb {
+            font-size: 100px;
+            margin-top: 50px;
+            transition: 0.3s;
+        }
+
+        .on {
+            color: gold;
+            text-shadow: 0 0 20px gold, 0 0 30px orange;
+        }
+
+        .off {
+            color: gray;
+            text-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Real-Time Light Control</h1>
+
+    <div id="modeSelection">
+        <p>Select Mode:</p>
+        <button onclick="selectMode('send')">Sender</button>
+        <button onclick="selectMode('receive')">Receiver</button>
+    </div>
+
+    <div id="senderControls" style="display:none;">
+        <h2>Sender Mode</h2>
+        <button id="onBtn">TURN ON</button>
+        <button id="offBtn">TURN OFF</button>
+    </div>
+
+    <div id="receiverControls" style="display:none;">
+        <h2>Receiver Mode</h2>
+        <p id="status">Light is OFF</p>
+        <div id="bulb" class="off">💡</div>
+    </div>
+
+    <script>
+        // 🔹 Replace with your Firebase config
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const statusText = document.getElementById("status");
+        const bulb = document.getElementById("bulb");
+
+        function selectMode(mode) {
+            document.getElementById("modeSelection").style.display = "none";
+            if(mode === "send") {
+                document.getElementById("senderControls").style.display = "block";
+                setupSender();
+            } else {
+                document.getElementById("receiverControls").style.display = "block";
+                setupReceiver();
+            }
+        }
+
+        function setupSender() {
+            const onBtn = document.getElementById("onBtn");
+            const offBtn = document.getElementById("offBtn");
+
+            onBtn.addEventListener("click", () => {
+                db.ref('lightStatus').set("ON");
+            });
+
+            offBtn.addEventListener("click", () => {
+                db.ref('lightStatus').set("OFF");
+            });
+        }
+
+        function setupReceiver() {
+            db.ref('lightStatus').on('value', (snapshot) => {
+                const value = snapshot.val() || "OFF";
+                statusText.innerText = "Light is " + value;
+
+                if(value === "ON") {
+                    bulb.classList.remove("off");
+                    bulb.classList.add("on");
+                } else {
+                    bulb.classList.remove("on");
+                    bulb.classList.add("off");
+                }
+            });
+        }
+    </script>
+</body>
+</html>
